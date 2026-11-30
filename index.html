@@ -2906,6 +2906,56 @@ async function getWithdrawalBalance(){
 
 // LOAD MEMBER WITHDRAWAL RESTRICTIONS
 
+async function loadAzdarWithdrawalRules(){
+
+  if(!currentUser) return;
+
+  const {data:memberships,error:membershipError} = await db
+    .from("memberships")
+    .select("activated_at,withdrawal_cycle_started_at")
+    .eq("user_id",currentUser.id)
+    .eq("status","active")
+    .order("activated_at",{ascending:false})
+    .limit(1);
+
+  if(membershipError) throw membershipError;
+
+  const membership =
+    memberships && memberships.length
+      ? memberships[0]
+      : null;
+
+  azdarMembershipActivatedAt =
+    membership ? membership.activated_at : null;
+
+  azdarCycleStartedAt =
+    membership
+      ? (
+          membership.withdrawal_cycle_started_at ||
+          membership.activated_at
+        )
+      : null;
+
+  const {data:withdrawals,error:withdrawalError} = await db
+    .from("withdrawals")
+    .select("created_at,status")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(1);
+
+  if(withdrawalError) throw withdrawalError;
+
+  azdarLastWithdrawalAt =
+    withdrawals && withdrawals.length
+      ? withdrawals[0].created_at
+      : null;
+
+  azdarLastWithdrawalStatus =
+    withdrawals && withdrawals.length
+      ? withdrawals[0].status
+      : null;
+}
+  
 function renderAzdarWithdrawalRules(balance){
 
   const now = Date.now();
