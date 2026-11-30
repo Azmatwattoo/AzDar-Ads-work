@@ -3094,7 +3094,7 @@ async function refreshWithdrawalBalance(){
 
     const balance = await getWithdrawalBalance();
 
-    document.getElementById("withdrawAvailable").textContent =
+    document.getElementById("withdrawAvailableBalance").textContent =
       "Rs. " + balance.toLocaleString("en-PK");
 
     document.getElementById("balance").textContent =
