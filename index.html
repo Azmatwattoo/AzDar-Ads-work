@@ -2905,97 +2905,35 @@ async function getWithdrawalBalance(){
 }
 
 // LOAD MEMBER WITHDRAWAL RESTRICTIONS
-async function loadAzdarWithdrawalRules(){
 
-  if(!currentUser) return;
-
-  const {data:memberships,error:membershipError} = await db
-    .from("memberships")
-    .select("activated_at,withdrawal_cycle_started_at")
-    .eq("user_id",currentUser.id)
-    .eq("status","active")
-    .order("activated_at",{ascending:false})
-    .limit(1);
-
-  if(membershipError) throw membershipError;
-
-  const membership =
-    memberships && memberships.length
-      ? memberships[0]
-      : null;
-
-  azdarMembershipActivatedAt =
-    membership ? membership.activated_at : null;
-
-  azdarCycleStartedAt =
-    membership
-      ? (
-          membership.withdrawal_cycle_started_at ||
-          membership.activated_at
-        )
-      : null;
-
-  const {data:withdrawals,error:withdrawalError} = await db
-    .from("withdrawals")
-    .select("created_at,status")
-    .eq("user_id",currentUser.id)
-    .order("created_at",{ascending:false})
-    .limit(1);
-
-  if(withdrawalError) throw withdrawalError;
-
-  azdarLastWithdrawalAt =
-    withdrawals && withdrawals.length
-      ? withdrawals[0].created_at
-      : null;
-
-  azdarLastWithdrawalStatus =
-    withdrawals && withdrawals.length
-      ? withdrawals[0].status
-      : null;
-}
-
-// PAKISTAN TIME
-function getAzdarPakistanTime(){
-
-  const parts = new Intl.DateTimeFormat("en-GB",{
-    timeZone:"Asia/Karachi",
-    hour:"2-digit",
-    minute:"2-digit",
-    second:"2-digit",
-    hourCycle:"h23"
-  }).formatToParts(new Date());
-
-  const get = type =>
-    Number(parts.find(p=>p.type===type).value);
-
-  return {
-    hour:get("hour"),
-    minute:get("minute"),
-    second:get("second")
-  };
-}
-
-// TIMER FORMAT
-function formatAzdarCountdown(milliseconds){
-
-  if(milliseconds <= 0) return "Available now";
-
-  const total = Math.ceil(milliseconds/1000);
-
-  const hours = Math.floor(total/3600);
-  const minutes = Math.floor((total%3600)/60);
-  const seconds = total%60;
-
-  return `${hours}h ${minutes}m ${seconds}s`;
-}
-
-// UPDATE WITHDRAWAL RULES ON SCREEN
 function renderAzdarWithdrawalRules(balance){
 
-  const maxAmount = Math.max(0,balance*0.50);
-
   const now = Date.now();
+
+  // PERSONAL 50% / 70% / 80% CYCLE
+  let cycleDay = 0;
+
+  if(azdarCycleStartedAt){
+    cycleDay = Math.max(
+      0,
+      Math.floor(
+        (now - new Date(azdarCycleStartedAt).getTime())
+        / (24*60*60*1000)
+      )
+    );
+  }
+
+  const cycleBlock = Math.floor(cycleDay / 2) % 3;
+
+  azdarWithdrawalRate =
+    cycleBlock === 0 ? 0.50 :
+    cycleBlock === 1 ? 0.70 :
+    0.80;
+
+  const maxAmount = Math.max(
+    0,
+    balance * azdarWithdrawalRate
+  );
 
   const pakistanTime = getAzdarPakistanTime();
 
@@ -3003,16 +2941,20 @@ function renderAzdarWithdrawalRules(balance){
     pakistanTime.hour >= 14 &&
     pakistanTime.hour < 22;
 
+  // NEW MEMBER WAIT: 24 HOURS FROM PLAN ACTIVATION
   let registrationWait = 0;
 
-  if(azdarProfileCreatedAt){
+  if(azdarMembershipActivatedAt){
     registrationWait = Math.max(
       0,
-      new Date(azdarProfileCreatedAt).getTime()
+      new Date(azdarMembershipActivatedAt).getTime()
       + 24*60*60*1000 - now
     );
+  }else{
+    registrationWait = 24*60*60*1000;
   }
 
+  // 24-HOUR WITHDRAWAL COOLDOWN
   let cooldownWait = 0;
 
   if(azdarLastWithdrawalAt){
@@ -3031,7 +2973,8 @@ function renderAzdarWithdrawalRules(balance){
     cooldownWait <= 0 &&
     !pending &&
     isWithdrawalTime &&
-    maxAmount > 0;
+    maxAmount > 0 &&
+    !!azdarMembershipActivatedAt;
 
   document.getElementById("withdrawAvailableBalance").textContent =
     "Rs. " + balance.toLocaleString("en-PK");
@@ -3060,10 +3003,15 @@ function renderAzdarWithdrawalRules(balance){
   const button = document.getElementById("withdrawSubmit");
   const status = document.getElementById("withdrawAvailabilityMessage");
 
-  if(registrationWait > 0){
+  if(!azdarMembershipActivatedAt){
 
     status.textContent =
-      "Your account must complete 24 hours before withdrawal.";
+      "No active membership found.";
+
+  }else if(registrationWait > 0){
+
+    status.textContent =
+      "Your plan must be active for 24 hours before withdrawal.";
 
   }else if(pending){
 
@@ -3088,7 +3036,9 @@ function renderAzdarWithdrawalRules(balance){
   }else{
 
     status.textContent =
-      "Withdrawal is available. Maximum amount is 50% of your balance.";
+      "Withdrawal available. Maximum: " +
+      (azdarWithdrawalRate * 100) +
+      "% of your balance.";
 
   }
 
@@ -3101,7 +3051,7 @@ function renderAzdarWithdrawalRules(balance){
     form.dataset.withdrawalBlocked = "false";
   }
 }
-
+  
 // REFRESH WITHDRAWAL BALANCE
 
 async function refreshWithdrawalBalance(){
