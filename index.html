@@ -1200,11 +1200,34 @@ input:focus,select:focus {
 </section>
 <!-- AZDAR REFERRAL TEAM END -->
   
+
 <!-- MEMBER WITHDRAWAL SECTION -->
 <section id="memberWithdrawal" class="withdraw-box">
 
   <h2>Withdrawal Request</h2>
   <p class="muted">Submit your withdrawal request below.</p>
+
+  <div id="withdrawRules" class="withdraw-rules">
+    <p><strong>Available Balance:</strong>
+      <span id="withdrawAvailableBalance">Loading...</span>
+    </p>
+
+    <p><strong>Maximum Withdrawal (50%):</strong>
+      <span id="withdrawMaxAmount">Loading...</span>
+    </p>
+
+    <p><strong>Withdrawal Hours:</strong> 2:00 PM – 10:00 PM (Pakistan Time)</p>
+
+    <p><strong>Withdrawal Cooldown:</strong>
+      <span id="withdrawCooldown">Checking...</span>
+    </p>
+
+    <p><strong>New Member Waiting:</strong>
+      <span id="withdrawNewMemberTimer">Checking...</span>
+    </p>
+
+    <p id="withdrawAvailabilityMessage" class="message"></p>
+  </div>
 
   <form id="withdrawForm">
 
@@ -1243,6 +1266,7 @@ input:focus,select:focus {
 
 </section>
 <!-- MEMBER WITHDRAWAL SECTION END -->
+  
   
 <!-- AZDAR DEPOSIT SYSTEM START -->
 <section id="azDeposit" class="section">
