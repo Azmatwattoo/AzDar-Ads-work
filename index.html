@@ -3083,6 +3083,7 @@ function renderAzdarWithdrawalRules(balance){
 }
 
 // REFRESH WITHDRAWAL BALANCE
+
 async function refreshWithdrawalBalance(){
 
   if(!currentUser) return;
@@ -3111,16 +3112,17 @@ async function refreshWithdrawalBalance(){
 
   }catch(error){
 
-  console.error("Withdrawal refresh error:",error);
+    console.error("Withdrawal refresh error:",error);
 
-  document.getElementById("withdrawSubmit").disabled = true;
+    document.getElementById("withdrawSubmit").disabled = true;
 
-  message(
-    "withdrawAvailabilityMessage",
-    "Error: " + error.message,
-    "error"
-  );
+    message(
+      "withdrawAvailabilityMessage",
+      "Error: " + error.message,
+      "error"
+    );
   }
+}
 
     document.getElementById("withdrawSubmit").disabled = true;
   }
