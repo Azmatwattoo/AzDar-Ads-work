@@ -3132,13 +3132,15 @@ document.getElementById("withdrawForm")
 
   const balance = await getWithdrawalBalance();
 
-  if(amount > balance * 0.50){
-    message(
-      "withdrawMessage",
-      "Maximum withdrawal is 50% of your available balance.",
-      "error"
-    );
-    return;
+  if(amount > balance * azdarWithdrawalRate){
+  message(
+    "withdrawMessage",
+    "Maximum withdrawal is " +
+    (azdarWithdrawalRate * 100) +
+    "% of your available balance.",
+    "error"
+  );
+  return;
   }
 
   button.disabled = true;
