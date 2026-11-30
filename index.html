@@ -2858,10 +2858,17 @@ function copyReferral() {
     .catch(()=>alert("Please copy referral link manually."));
 }
 
-  // =================================
-// AZDAR WITHDRAWAL SYSTEM
+  
+// =================================
+// AZDAR WITHDRAWAL SYSTEM - UPDATED
 // =================================
 
+let azdarProfileCreatedAt = null;
+let azdarLastWithdrawalAt = null;
+let azdarLastWithdrawalStatus = null;
+let azdarRulesInterval = null;
+
+// VERIFIED AVAILABLE BALANCE
 async function getWithdrawalBalance(){
 
   const {data,error} = await db
@@ -2872,20 +2879,216 @@ async function getWithdrawalBalance(){
   if(error) throw error;
 
   return (data || []).reduce((total,item)=>{
+
     const amount = Number(item.amount);
-    return total + (
-      item.entry_type === "withdrawal"
-      ? -Math.abs(amount)
-      : amount
-    );
+
+    if([
+      "ad_reward",
+      "ad_earning",
+      "referral_reward",
+      "adjustment"
+    ].includes(item.entry_type)){
+      return total + amount;
+    }
+
+    if(item.entry_type === "withdrawal"){
+      return total - amount;
+    }
+
+    return total;
+
   },0);
 }
 
+// LOAD MEMBER WITHDRAWAL RESTRICTIONS
+async function loadAzdarWithdrawalRules(){
+
+  if(!currentUser) return;
+
+  const {data:profile,error:profileError} = await db
+    .from("profiles")
+    .select("created_at")
+    .eq("id",currentUser.id)
+    .single();
+
+  if(profileError) throw profileError;
+
+  const {data:withdrawals,error:withdrawalError} = await db
+    .from("withdrawals")
+    .select("created_at,status")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(1);
+
+  if(withdrawalError) throw withdrawalError;
+
+  azdarProfileCreatedAt = profile.created_at;
+
+  azdarLastWithdrawalAt =
+    withdrawals && withdrawals.length
+      ? withdrawals[0].created_at
+      : null;
+
+  azdarLastWithdrawalStatus =
+    withdrawals && withdrawals.length
+      ? withdrawals[0].status
+      : null;
+}
+
+// PAKISTAN TIME
+function getAzdarPakistanTime(){
+
+  const parts = new Intl.DateTimeFormat("en-GB",{
+    timeZone:"Asia/Karachi",
+    hour:"2-digit",
+    minute:"2-digit",
+    second:"2-digit",
+    hourCycle:"h23"
+  }).formatToParts(new Date());
+
+  const get = type =>
+    Number(parts.find(p=>p.type===type).value);
+
+  return {
+    hour:get("hour"),
+    minute:get("minute"),
+    second:get("second")
+  };
+}
+
+// TIMER FORMAT
+function formatAzdarCountdown(milliseconds){
+
+  if(milliseconds <= 0) return "Available now";
+
+  const total = Math.ceil(milliseconds/1000);
+
+  const hours = Math.floor(total/3600);
+  const minutes = Math.floor((total%3600)/60);
+  const seconds = total%60;
+
+  return `${hours}h ${minutes}m ${seconds}s`;
+}
+
+// UPDATE WITHDRAWAL RULES ON SCREEN
+function renderAzdarWithdrawalRules(balance){
+
+  const maxAmount = Math.max(0,balance*0.50);
+
+  const now = Date.now();
+
+  const pakistanTime = getAzdarPakistanTime();
+
+  const isWithdrawalTime =
+    pakistanTime.hour >= 14 &&
+    pakistanTime.hour < 22;
+
+  let registrationWait = 0;
+
+  if(azdarProfileCreatedAt){
+    registrationWait = Math.max(
+      0,
+      new Date(azdarProfileCreatedAt).getTime()
+      + 24*60*60*1000 - now
+    );
+  }
+
+  let cooldownWait = 0;
+
+  if(azdarLastWithdrawalAt){
+    cooldownWait = Math.max(
+      0,
+      new Date(azdarLastWithdrawalAt).getTime()
+      + 24*60*60*1000 - now
+    );
+  }
+
+  const pending =
+    azdarLastWithdrawalStatus === "pending";
+
+  const available =
+    registrationWait <= 0 &&
+    cooldownWait <= 0 &&
+    !pending &&
+    isWithdrawalTime &&
+    maxAmount > 0;
+
+  document.getElementById("withdrawAvailableBalance").textContent =
+    "Rs. " + balance.toLocaleString("en-PK");
+
+  document.getElementById("withdrawMaxAmount").textContent =
+    "Rs. " + maxAmount.toLocaleString("en-PK");
+
+  document.getElementById("withdrawNewMemberTimer").textContent =
+    registrationWait > 0
+      ? formatAzdarCountdown(registrationWait)
+      : "Completed";
+
+  document.getElementById("withdrawCooldown").textContent =
+    pending
+      ? "Previous withdrawal is pending"
+      : cooldownWait > 0
+        ? formatAzdarCountdown(cooldownWait)
+        : "Completed";
+
+  const amountInput =
+    document.getElementById("withdrawAmount");
+
+  amountInput.max = maxAmount.toFixed(2);
+
+  const form = document.getElementById("withdrawForm");
+  const button = document.getElementById("withdrawSubmit");
+  const status = document.getElementById("withdrawAvailabilityMessage");
+
+  if(registrationWait > 0){
+
+    status.textContent =
+      "Your account must complete 24 hours before withdrawal.";
+
+  }else if(pending){
+
+    status.textContent =
+      "Your previous withdrawal is still pending.";
+
+  }else if(cooldownWait > 0){
+
+    status.textContent =
+      "Please wait 24 hours between withdrawal requests.";
+
+  }else if(!isWithdrawalTime){
+
+    status.textContent =
+      "Withdrawal requests are open only from 2 PM to 10 PM Pakistan time.";
+
+  }else if(maxAmount <= 0){
+
+    status.textContent =
+      "You do not have sufficient available balance.";
+
+  }else{
+
+    status.textContent =
+      "Withdrawal is available. Maximum amount is 50% of your balance.";
+
+  }
+
+  button.disabled = !available;
+  amountInput.disabled = !available;
+
+  if(!available){
+    form.dataset.withdrawalBlocked = "true";
+  }else{
+    form.dataset.withdrawalBlocked = "false";
+  }
+}
+
+// REFRESH WITHDRAWAL BALANCE
 async function refreshWithdrawalBalance(){
 
   if(!currentUser) return;
 
   try{
+
     const balance = await getWithdrawalBalance();
 
     document.getElementById("withdrawAvailable").textContent =
@@ -2894,10 +3097,125 @@ async function refreshWithdrawalBalance(){
     document.getElementById("balance").textContent =
       "Rs. " + balance.toLocaleString("en-PK");
 
+    await loadAzdarWithdrawalRules();
+
+    renderAzdarWithdrawalRules(balance);
+
+    if(azdarRulesInterval){
+      clearInterval(azdarRulesInterval);
+    }
+
+    azdarRulesInterval = setInterval(()=>{
+      renderAzdarWithdrawalRules(balance);
+    },1000);
+
   }catch(error){
-    console.error(error);
+
+    console.error("Withdrawal refresh error:",error);
+
+    message(
+      "withdrawAvailabilityMessage",
+      "Unable to load withdrawal rules. Please refresh.",
+      "error"
+    );
+
+    document.getElementById("withdrawSubmit").disabled = true;
   }
 }
+
+// MEMBER WITHDRAWAL REQUEST
+document.getElementById("withdrawForm")
+.addEventListener("submit",async function(e){
+
+  e.preventDefault();
+
+  const amount = Number(
+    document.getElementById("withdrawAmount").value
+  );
+
+  const method =
+    document.getElementById("withdrawMethod").value;
+
+  const title =
+    document.getElementById("withdrawTitle").value.trim();
+
+  const number =
+    document.getElementById("withdrawNumber").value.trim();
+
+  const button = document.getElementById("withdrawSubmit");
+
+  if(!currentUser){
+    message("withdrawMessage","Please login first.","error");
+    return;
+  }
+
+  if(!amount || amount <= 0 || !method || !title || !number){
+    message("withdrawMessage","Please enter all details correctly.","error");
+    return;
+  }
+
+  if(document.getElementById("withdrawForm").dataset.withdrawalBlocked === "true"){
+    message("withdrawMessage","Withdrawal is currently unavailable.","error");
+    return;
+  }
+
+  const balance = await getWithdrawalBalance();
+
+  if(amount > balance * 0.50){
+    message(
+      "withdrawMessage",
+      "Maximum withdrawal is 50% of your available balance.",
+      "error"
+    );
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "SUBMITTING...";
+
+  try{
+
+    const {data,error} = await db.rpc(
+      "request_withdrawal",
+      {
+        p_amount:amount,
+        p_payment_method:method,
+        p_account_title:title,
+        p_account_number:number
+      }
+    );
+
+    if(error) throw error;
+
+    if(data && data.success === false){
+      throw new Error(data.message || "Withdrawal request failed.");
+    }
+
+    message(
+      "withdrawMessage",
+      "Withdrawal request submitted successfully. Admin approval is pending.",
+      "success"
+    );
+
+    document.getElementById("withdrawForm").reset();
+
+    await refreshWithdrawalBalance();
+    await loadWithdrawalHistory();
+    await loadAdminData();
+
+  }catch(error){
+
+    message("withdrawMessage",error.message,"error");
+
+  }finally{
+
+    button.textContent = "SUBMIT WITHDRAWAL";
+
+    await refreshWithdrawalBalance();
+
+  }
+
+});
 
 // MEMBER WITHDRAWAL REQUEST
 document.getElementById("withdrawForm")
