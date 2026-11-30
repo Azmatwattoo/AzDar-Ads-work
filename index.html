@@ -3618,9 +3618,10 @@ if (memberForm && !memberForm.dataset.handlerBound) {
       btn.disabled = false;
       btn.textContent = "CREATE ACCOUNT & ACTIVATE PLAN";
     }
-  });
-}
   
+});
+}
+
 init();
 
 db.auth.onAuthStateChange((event,session)=>{
@@ -3628,9 +3629,25 @@ db.auth.onAuthStateChange((event,session)=>{
   if(event === "SIGNED_OUT") {
     currentUser = null;
     currentProfile = null;
+
+    if(azdarRulesInterval){
+      clearInterval(azdarRulesInterval);
+      azdarRulesInterval = null;
+    }
+
     document.getElementById("dashboardSection").classList.add("hidden");
     document.getElementById("authSection").classList.remove("hidden");
     document.getElementById("topStatus").textContent = "WELCOME";
+  }
+
+  if(event === "SIGNED_IN" && session && session.user){
+
+    currentUser = session.user;
+
+    setTimeout(()=>{
+      refreshWithdrawalBalance();
+    },500);
+
   }
 
 });
