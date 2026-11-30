@@ -3111,13 +3111,16 @@ async function refreshWithdrawalBalance(){
 
   }catch(error){
 
-    console.error("Withdrawal refresh error:",error);
+  console.error("Withdrawal refresh error:",error);
 
-    message(
-      "withdrawAvailabilityMessage",
-      "Unable to load withdrawal rules. Please refresh.",
-      "error"
-    );
+  document.getElementById("withdrawSubmit").disabled = true;
+
+  message(
+    "withdrawAvailabilityMessage",
+    "Error: " + error.message,
+    "error"
+  );
+  }
 
     document.getElementById("withdrawSubmit").disabled = true;
   }
