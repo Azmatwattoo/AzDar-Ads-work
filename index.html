@@ -2909,13 +2909,31 @@ async function loadAzdarWithdrawalRules(){
 
   if(!currentUser) return;
 
-  const {data:profile,error:profileError} = await db
-    .from("profiles")
-    .select("created_at")
-    .eq("id",currentUser.id)
-    .single();
+  const {data:memberships,error:membershipError} = await db
+    .from("memberships")
+    .select("activated_at,withdrawal_cycle_started_at")
+    .eq("user_id",currentUser.id)
+    .eq("status","active")
+    .order("activated_at",{ascending:false})
+    .limit(1);
 
-  if(profileError) throw profileError;
+  if(membershipError) throw membershipError;
+
+  const membership =
+    memberships && memberships.length
+      ? memberships[0]
+      : null;
+
+  azdarMembershipActivatedAt =
+    membership ? membership.activated_at : null;
+
+  azdarCycleStartedAt =
+    membership
+      ? (
+          membership.withdrawal_cycle_started_at ||
+          membership.activated_at
+        )
+      : null;
 
   const {data:withdrawals,error:withdrawalError} = await db
     .from("withdrawals")
@@ -2925,8 +2943,6 @@ async function loadAzdarWithdrawalRules(){
     .limit(1);
 
   if(withdrawalError) throw withdrawalError;
-
-  azdarProfileCreatedAt = profile.created_at;
 
   azdarLastWithdrawalAt =
     withdrawals && withdrawals.length
