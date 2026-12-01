@@ -2936,6 +2936,9 @@ async function loadAzdarWithdrawalRules(){
           membership.activated_at
         )
       : null;
+  
+  azdarPlanName =
+    membership?.plans?.name || "";
 
   const {data:withdrawals,error:withdrawalError} = await db
     .from("withdrawals")
