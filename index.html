@@ -3003,25 +3003,39 @@ function renderAzdarWithdrawalRules(balance){
 
   const now = Date.now();
 
-  // PERSONAL 50% / 70% / 80% CYCLE
-  let cycleDay = 0;
+    // STARTER PLAN: 100% WITHDRAWAL
+  // STANDARD & PREMIUM: EXISTING 50% / 70% / 80% CYCLE
 
-  if(azdarCycleStartedAt){
-    cycleDay = Math.max(
-      0,
-      Math.floor(
-        (now - new Date(azdarCycleStartedAt).getTime())
-        / (24*60*60*1000)
-      )
-    );
+  if(
+    String(azdarPlanName || "")
+      .trim()
+      .toLowerCase()
+      .startsWith("starter")
+  ){
+
+    azdarWithdrawalRate = 1.00;
+
+  }else{
+
+    let cycleDay = 0;
+
+    if(azdarCycleStartedAt){
+      cycleDay = Math.max(
+        0,
+        Math.floor(
+          (now - new Date(azdarCycleStartedAt).getTime())
+          / (24*60*60*1000)
+        )
+      );
+    }
+
+    const cycleBlock = Math.floor(cycleDay / 2) % 3;
+
+    azdarWithdrawalRate =
+      cycleBlock === 0 ? 0.50 :
+      cycleBlock === 1 ? 0.70 :
+      0.80;
   }
-
-  const cycleBlock = Math.floor(cycleDay / 2) % 3;
-
-  azdarWithdrawalRate =
-    cycleBlock === 0 ? 0.50 :
-    cycleBlock === 1 ? 0.70 :
-    0.80;
 
   const maxAmount = Math.max(
     0,
