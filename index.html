@@ -2913,7 +2913,7 @@ async function loadAzdarWithdrawalRules(){
 
   const {data:memberships,error:membershipError} = await db
     .from("memberships")
-    .select("activated_at,withdrawal_cycle_started_at")
+    .select("activated_at,withdrawal_cycle_started_at,plans(name)")
     .eq("user_id",currentUser.id)
     .eq("status","active")
     .order("activated_at",{ascending:false})
