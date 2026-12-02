@@ -3591,6 +3591,159 @@ async function logout() {
   showAuth("login");
 }
 
+  // =================================
+// AZDAR MEMBER REVIEWS
+// =================================
+
+function makeReviewCard(review) {
+  const card = document.createElement("div");
+  card.className = "review-item";
+
+  const top = document.createElement("div");
+  top.className = "review-meta";
+
+  const name = document.createElement("strong");
+  name.textContent = review.member_name || "AzDar Member";
+
+  const date = document.createElement("span");
+  date.className = "muted";
+  date.textContent = review.created_at
+    ? new Date(review.created_at).toLocaleDateString()
+    : "";
+
+  top.append(name, date);
+
+  const stars = document.createElement("div");
+  stars.className = "review-stars";
+  stars.textContent =
+    "★".repeat(Number(review.rating)) +
+    "☆".repeat(5 - Number(review.rating));
+
+  const body = document.createElement("p");
+  body.style.lineHeight = "1.6";
+  body.style.whiteSpace = "pre-wrap";
+  body.textContent = review.review_text || "";
+
+  card.append(top, stars, body);
+  return card;
+}
+
+async function loadPublicReviews() {
+  const targets = [
+    document.getElementById("publicReviewListAuth"),
+    document.getElementById("publicReviewListDashboard")
+  ].filter(Boolean);
+
+  if (!targets.length) return;
+
+  const { data, error } = await db
+    .from("member_reviews")
+    .select("id,member_name,rating,review_text,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  targets.forEach(target => {
+    target.replaceChildren();
+
+    if (error) {
+      target.textContent = "Reviews could not be loaded. Please refresh.";
+      return;
+    }
+
+    if (!data || !data.length) {
+      target.textContent =
+        "No reviews yet. Be the first member to share your experience!";
+      return;
+    }
+
+    target.className = "";
+
+    data.forEach(review => {
+      target.appendChild(makeReviewCard(review));
+    });
+  });
+}
+
+async function loadMemberReviewStatus() {
+  const formWrap = document.getElementById("memberReviewFormWrap");
+  const already = document.getElementById("memberReviewAlreadySubmitted");
+
+  if (!formWrap || !already || !currentUser || !currentProfile) return;
+
+  if (String(currentProfile.role || "").toLowerCase() !== "member") {
+    formWrap.classList.add("hidden");
+    already.classList.add("hidden");
+    return;
+  }
+
+  const { data, error } = await db
+    .from("member_reviews")
+    .select("id")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    message("memberReviewStatus", "Could not check review status: " + error.message, "error");
+    return;
+  }
+
+  formWrap.classList.toggle("hidden", !!data);
+  already.classList.toggle("hidden", !data);
+}
+
+async function submitMemberReview() {
+  const button = document.getElementById("submitMemberReviewBtn");
+  const rating = Number(document.getElementById("memberReviewRating").value);
+  const reviewText = document.getElementById("memberReviewText").value.trim();
+
+  if (
+    !currentUser ||
+    !currentProfile ||
+    String(currentProfile.role || "").toLowerCase() !== "member"
+  ) {
+    message("memberReviewStatus", "Only logged-in members can submit a review.", "error");
+    return;
+  }
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    message("memberReviewStatus", "Please select a valid rating.", "error");
+    return;
+  }
+
+  if (reviewText.length < 10 || reviewText.length > 600) {
+    message("memberReviewStatus", "Review must be between 10 and 600 characters.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "PUBLISHING...";
+
+  const { error } = await db.from("member_reviews").insert({
+    user_id: currentUser.id,
+    rating: rating,
+    review_text: reviewText
+  });
+
+  if (error) {
+    const duplicate = error.code === "23505";
+    message(
+      "memberReviewStatus",
+      duplicate
+        ? "You have already submitted your one review."
+        : "Review could not be published: " + error.message,
+      "error"
+    );
+  } else {
+    document.getElementById("memberReviewText").value = "";
+    message("memberReviewStatus", "Your review has been published successfully!", "success");
+    await loadMemberReviewStatus();
+    await loadPublicReviews();
+  }
+
+  button.disabled = false;
+  button.textContent = "PUBLISH MY REVIEW";
+}
+  
 // =================================
 // SESSION RESTORE
 // =================================
