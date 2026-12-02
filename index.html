@@ -3637,7 +3637,18 @@ function makeReviewCard(review) {
   body.textContent = review.review_text || "";
 
   card.append(top, stars, body);
-  return card;
+
+if (currentProfile && String(currentProfile.role || "").toLowerCase() === "admin") {
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "btn";
+  remove.textContent = "DELETE REVIEW";
+  remove.style.cssText = "margin-top:10px;background:#9f1239;border-color:#fb7185";
+  remove.onclick = () => deleteMemberReview(review.id);
+  card.appendChild(remove);
+}
+
+return card;
 }
 
 async function loadPublicReviews() {
