@@ -3758,6 +3758,8 @@ async function init() {
     document.getElementById("regReferral").value = referral;
   }
 
+  await loadPublicReviews();
+  
   const {data,error} = await db.auth.getSession();
 
   if(error) {
