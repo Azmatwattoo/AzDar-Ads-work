@@ -2328,6 +2328,9 @@ if (maintenanceOn && profile.role !== "admin") {
   
   currentProfile = profile;
 
+  await loadMemberReviewStatus();
+  await loadPublicReviews();
+
   document.getElementById("memberName").textContent =
     profile.full_name || "Member";
 
