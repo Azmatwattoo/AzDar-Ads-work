@@ -3651,6 +3651,35 @@ if (currentProfile && String(currentProfile.role || "").toLowerCase() === "admin
 return card;
 }
 
+  async function deleteMemberReview(reviewId) {
+  if (!currentUser || !currentProfile ||
+      String(currentProfile.role || "").toLowerCase() !== "admin") {
+    alert("Only the administrator can delete reviews.");
+    return;
+  }
+
+  if (!confirm("Are you sure you want to permanently delete this review?")) {
+    return;
+  }
+
+  const { data, error } = await db.rpc("delete_member_review", {
+    p_review_id: reviewId
+  });
+
+  if (error) {
+    alert("Review could not be deleted: " + error.message);
+    return;
+  }
+
+  if (!data || data.success !== true) {
+    alert("Review was not found or could not be deleted.");
+    return;
+  }
+
+  alert("Review deleted successfully.");
+  await loadPublicReviews();
+  }
+  
 async function loadPublicReviews() {
   const targets = [
   document.getElementById("publicReviewListAuth"),
