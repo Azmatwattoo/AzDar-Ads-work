@@ -2335,20 +2335,27 @@ if (maintenanceOn && profile.role !== "admin") {
   return;
 }
   
-  // CHECK ACCOUNT SUSPENSION
+  
+// CHECK ACCOUNT SUSPENSION
 if (profile.is_suspended === true) {
-  currentProfile = null;
 
-  await supabase.auth.signOut();
+  currentProfile = null;
+  currentUser = null;
+
+  await db.auth.signOut();
 
   document.getElementById("dashboardSection").classList.add("hidden");
   document.getElementById("authSection").classList.remove("hidden");
 
-  document.getElementById("authMessage").textContent =
-    "Your account has been suspended. Please contact AzDar Administration.";
+  message(
+    "authMessage",
+    "Your account has been suspended. Please contact AzDar Administration.",
+    "error"
+  );
 
   return;
 }
+  
 
 currentProfile = profile;
 
