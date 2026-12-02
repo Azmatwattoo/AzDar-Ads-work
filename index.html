@@ -3653,9 +3653,10 @@ return card;
 
 async function loadPublicReviews() {
   const targets = [
-    document.getElementById("publicReviewListAuth"),
-    document.getElementById("publicReviewListDashboard")
-  ].filter(Boolean);
+  document.getElementById("publicReviewListAuth"),
+  document.getElementById("publicReviewListDashboard"),
+  document.getElementById("publicReviewListAdmin")
+].filter(Boolean);
 
   if (!targets.length) return;
 
