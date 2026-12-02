@@ -1573,7 +1573,7 @@ input:focus,select:focus {
 
   const { data: profile, error: profileError } = await db
     .from("profiles")
-    .select("role")
+    .select("*")
     .eq("id", user.id)
     .single();
 
