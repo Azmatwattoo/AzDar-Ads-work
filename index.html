@@ -2016,6 +2016,38 @@ const {error:updateError} = await db
 </div>
 </div>
 
+  <!-- MEMBER REVIEW SYSTEM -->
+<div class="review-section" id="memberReviewSection">
+  <h2>⭐ Member Reviews</h2>
+  <p class="muted">Share your honest experience with AzDar. Each member can submit one review, published instantly.</p>
+
+  <div id="memberReviewFormWrap" class="review-form">
+    <label for="memberReviewRating">Your Rating</label>
+    <select id="memberReviewRating">
+      <option value="5">★★★★★ - Excellent</option>
+      <option value="4">★★★★☆ - Very Good</option>
+      <option value="3">★★★☆☆ - Good</option>
+      <option value="2">★★☆☆☆ - Fair</option>
+      <option value="1">★☆☆☆☆ - Poor</option>
+    </select>
+
+    <label for="memberReviewText">Your Review</label>
+    <textarea id="memberReviewText" maxlength="600" minlength="10" placeholder="Write your review (10 to 600 characters)..."></textarea>
+
+    <button class="btn btn-full" id="submitMemberReviewBtn" onclick="submitMemberReview()">PUBLISH MY REVIEW</button>
+    <div id="memberReviewStatus" class="message"></div>
+  </div>
+
+  <div id="memberReviewAlreadySubmitted" class="muted hidden">
+    You have already submitted your review. Thank you for your feedback!
+  </div>
+
+  <h3>All Member Reviews</h3>
+  <div id="publicReviewListDashboard" class="review-empty">
+    Loading member reviews...
+  </div>
+</div>
+  
 <div id="dashboardMessage" class="message"></div>
 </section>
 
