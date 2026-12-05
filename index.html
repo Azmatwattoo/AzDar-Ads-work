@@ -1881,7 +1881,10 @@ const {error:updateError} = await db
 
 <script>
 (async function () {
-  const db = window.__azdarDb;
+  const db = window.supabase.createClient(
+  "https://wtkcuyireeeuvckcyjys.supabase.co",
+  "sb_publishable_1TaAxn0Uq3X36v0YE4YltA_y0l5HILt"
+);
 
   const list = document.getElementById("azHistoryList");
   const refresh = document.getElementById("azHistoryRefresh");
