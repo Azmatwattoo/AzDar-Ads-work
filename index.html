@@ -2089,7 +2089,10 @@ const SUPABASE_URL = "https://wtkcuyireeeuvckcyjys.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_1TaAxn0Uq3X36v0YE4YltA_y0l5HILt";
 
-const db = window.__azdarDb;
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
   
 async function getMaintenanceStatus() {
   const { data, error } = await db
