@@ -1452,10 +1452,7 @@ input:focus,select:focus {
 
 <script>
 (async function () {
-  const depositDB = window.supabase.createClient(
-    "https://wtkcuyireeeuvckcyjys.supabase.co",
-    "sb_publishable_1TaAxn0Uq3X36v0YE4YltA_y0l5HILt"
-  );
+  const depositDB = window.__azdarDb;
 
   const planSelect = document.getElementById("azPlan");
   const form = document.getElementById("azDepositForm");
