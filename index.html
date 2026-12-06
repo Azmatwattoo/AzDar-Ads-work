@@ -2087,6 +2087,19 @@ const {error:updateError} = await db
 // SUPABASE CONNECTION
 // =================================
 
+  // =================================
+// APPWRITE CONNECTION
+// =================================
+
+const client = new Appwrite.Client();
+
+client
+  .setEndpoint("https://sgp.cloud.appwrite.io/v1")
+  .setProject("6b14f15f0028a4925c64");
+
+const account = new Appwrite.Account(client);
+const tablesDB = new Appwrite.TablesDB(client);
+  
 const SUPABASE_URL = "https://wtkcuyireeeuvckcyjys.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_1TaAxn0Uq3X36v0YE4YltA_y0l5HILt";
